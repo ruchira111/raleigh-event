@@ -228,6 +228,19 @@
     transition:transform .8s cubic-bezier(.2,.8,.2,1), opacity .6s ease; }
   .rsvp-overlay.open .postcard { transform:translateY(0) scale(1); opacity:1; }
   .postcard.sent { transform:translate(38vw,-125vh) rotate(16deg); opacity:0; }
+  .postcard.shake { animation:pc-shake .5s cubic-bezier(.36,.07,.19,.97); }
+  @keyframes pc-shake {
+    0%,100% { transform:translateY(0) scale(1) translateX(0); }
+    15% { transform:translateY(0) scale(1) translateX(-12px); }
+    30% { transform:translateY(0) scale(1) translateX(12px); }
+    45% { transform:translateY(0) scale(1) translateX(-9px); }
+    60% { transform:translateY(0) scale(1) translateX(9px); }
+    75% { transform:translateY(0) scale(1) translateX(-5px); }
+  }
+  .pc-req { color:var(--accent); font-weight:700; }
+  .pc-required-note { position:absolute; left:7%; bottom:7%;
+    font-family:'Figtree',system-ui,sans-serif; font-style:normal;
+    font-size:clamp(9px,1.2vw,12px); color:#a98c5e; }
 
   /* left panel: RSVP choices (within the left half, before the divider at ~49%) */
   .pc-left { position:absolute; left:7%; top:50%; transform:translateY(-50%); width:36%;
@@ -513,7 +526,7 @@
     <div class="rsvp-dialog">
       <div class="postcard" id="postcard">
         <div class="pc-left">
-          <h3>Will you join us?</h3>
+          <h3>Will you join us?<span class="pc-req">*</span></h3>
           <label class="pc-check"><input type="checkbox" name="rsvp" value="yes"><span class="box"></span> Yes, I will make it</label>
           <label class="pc-check"><input type="checkbox" name="rsvp" value="maybe-not"><span class="box"></span> Sorry, I might not</label>
           <label class="pc-check"><input type="checkbox" name="rsvp" value="maybe"><span class="box"></span> Maybe I will</label>
@@ -523,8 +536,9 @@
           <input type="file" id="pcFile" accept="image/*" capture="user" hidden>
         </label>
         <span class="pc-stamp-note">Put your picture.</span>
-        <input class="pc-name" id="pcName" type="text" placeholder="Your name">
+        <input class="pc-name" id="pcName" type="text" placeholder="Your name*">
         <textarea class="pc-note" id="pcNote" placeholder="Leave a note"></textarea>
+        <span class="pc-required-note">* Required field</span>
       </div>
       <button class="rsvp-post" id="rsvpPost">Post it</button>
       <div class="rsvp-done" id="rsvpDone">Sent with love &#9829;</div>
@@ -782,7 +796,22 @@
       } else { finish(null); }
     }
 
+    function shakePostcard(){
+      postcard.classList.remove('shake');
+      void postcard.offsetWidth;
+      postcard.classList.add('shake');
+    }
+    postcard.addEventListener('animationend', (e) => {
+      if (e.animationName === 'pc-shake') postcard.classList.remove('shake');
+    });
+
     postBtn.addEventListener('click', () => {
+      const nameOk = !!(pcName.value || '').trim();
+      const checkOk = checks.some(c => c.checked);
+      if (!nameOk || !checkOk) {
+        shakePostcard();
+        return;
+      }
       saveCurrentRsvp();
       swoosh();
       postcard.classList.add('sent');
