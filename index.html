@@ -267,7 +267,7 @@
     cursor:pointer; overflow:visible; display:flex; align-items:center; justify-content:center; }
   .pc-stamp img { width:100%; height:100%; object-fit:contain; display:block; border-radius:8px; box-sizing:border-box; }
   .pc-stamp.has-photo img { object-fit:cover; }
-  .pc-stamp-note { position:absolute; left:78%; width:15%; top:calc(7% + 30.8% + 4px); text-align:center;
+  .pc-stamp-note { position:absolute; left:78%; width:15%; top:calc(7% + 30.8% + 4px); text-align:center; margin-top:12px;
     font-family:'Figtree',system-ui,sans-serif; font-style:italic; font-size:clamp(9px,1.2vw,12px); color:#9b6; color:#a98c5e; }
 
   /* Name underline sits on first printed rule (y/h = 217/379) */
@@ -320,7 +320,7 @@
     .pc-check .box { width:14px; height:14px; }
     /* Stamp frame matches printed square; 4px gap to image */
     .pc-stamp {
-      left:67.98%; top:17.09%; width:23.71%;
+      left:67.98%; top:10.12%; width:23.71%;
       aspect-ratio:158 / 188;
       padding:4px; box-sizing:border-box;
       border:1.5px solid #c4a07a;
@@ -334,12 +334,14 @@
     }
     .pc-stamp-note {
       left:67.98%; width:23.71%;
-      top:calc(35.35% + 4px);
+      top:calc(28.38% + 4px);
+      margin-top:8px;
       font-size:clamp(8px,2.2vw,11px);
     }
     .pc-required-note {
       left:10.12%; bottom:auto; top:46%;
-      font-size:clamp(8px,2vw,11px);
+      margin-top:20px;
+      font-size:clamp(8px,2.2vw,11px);
     }
     /* Name sits on first rule; note on following rules */
     .pc-name {
@@ -755,19 +757,27 @@
     const bgm = document.getElementById('bgm');
     const pill = document.getElementById('musicPill');
     bgm.volume = 0.55;
-    bgm.muted = true;                       // muted autoplay is allowed by browsers
 
     function reflect(){ pill.classList.toggle('paused', bgm.paused || bgm.muted); }
-    function startAudio(){ bgm.muted = false; bgm.play().then(reflect).catch(reflect); }
+    function startAudio(){
+      bgm.muted = false;
+      return bgm.play().then(() => { reflect(); return true; }).catch(() => { reflect(); return false; });
+    }
 
-    // begin silent playback immediately on load
-    bgm.play().then(reflect).catch(reflect);
+    // Try audible autoplay first; fall back to muted (allowed) then unmute on real gesture
+    bgm.muted = false;
+    bgm.play().then(reflect).catch(() => {
+      bgm.muted = true;
+      bgm.play().then(reflect).catch(reflect);
+    });
 
-    // unmute + ensure playing on the very first interaction of ANY kind
-    const gestures = ['pointerdown','touchstart','keydown','scroll','wheel','mousemove'];
+    // Only user-activation events unlock audio (mousemove/scroll do not — and used to burn the unlock)
+    const gestures = ['pointerdown','touchstart','keydown','click'];
     function firstGesture(){
-      startAudio();
-      gestures.forEach(ev => window.removeEventListener(ev, firstGesture));
+      startAudio().then((ok) => {
+        if (!ok) return; // keep listening until unmute+play succeeds
+        gestures.forEach(ev => window.removeEventListener(ev, firstGesture));
+      });
     }
     gestures.forEach(ev => window.addEventListener(ev, firstGesture, { passive:true }));
 
