@@ -14,7 +14,7 @@
     font-weight:300 700; font-stretch:75% 125%; font-display:swap; }
   * { margin:0; padding:0; box-sizing:border-box; }
   html { scroll-behavior:smooth; overflow-x:hidden; width:100%; }
-  html.no-scroll, html.no-scroll body { overflow:hidden; height:100%; }
+  html.no-scroll body { overflow:hidden; position:fixed; width:100%; left:0; right:0; }
   body { overflow-x:hidden; width:100%; font-family:'Figtree',system-ui,sans-serif; color:var(--ink);
     background:#b8e6ff; overscroll-behavior-x:none; }
 
@@ -612,13 +612,13 @@
         <div class="env-flap"></div>
       </div>
       <div class="env-hint" id="envHint">Tap the envelope</div>
-      <button class="rsvp-btn" id="rsvpBtn">RSVP</button>
+      <button type="button" class="rsvp-btn" id="rsvpBtn">RSVP</button>
     </div>
   </section>
 
   <!-- ===== RSVP POSTCARD OVERLAY ===== -->
   <div class="rsvp-overlay" id="rsvpOverlay">
-    <button class="rsvp-close" id="rsvpClose">&times;</button>
+    <button type="button" class="rsvp-close" id="rsvpClose">&times;</button>
     <div class="rsvp-dialog">
       <div class="postcard" id="postcard">
         <div class="pc-left">
@@ -794,6 +794,24 @@
     bgm.addEventListener('pause', reflect);
     reflect();
     /* ---- RSVP postcard ---- */
+    let scrollLockY = 0;
+    function lockScroll() {
+      scrollLockY = window.scrollY || document.documentElement.scrollTop;
+      document.documentElement.classList.add('no-scroll');
+      document.body.style.top = `-${scrollLockY}px`;
+    }
+    function unlockScroll() {
+      const y = scrollLockY;
+      document.body.style.top = '';
+      document.documentElement.classList.remove('no-scroll');
+      const prevScrollBehavior = document.documentElement.style.scrollBehavior;
+      document.documentElement.style.scrollBehavior = 'auto';
+      window.scrollTo(0, y);
+      document.documentElement.scrollTop = y;
+      document.body.scrollTop = y;
+      document.documentElement.style.scrollBehavior = prevScrollBehavior;
+    }
+
     const rsvpBtn = document.getElementById('rsvpBtn');
     const overlay = document.getElementById('rsvpOverlay');
     const closeBtn = document.getElementById('rsvpClose');
@@ -805,9 +823,9 @@
     const checks = [...document.querySelectorAll('.pc-check input[name="rsvp"]')];
     const plusChecks = [...document.querySelectorAll('.pc-check input[name="plus1"]')];
 
-    rsvpBtn.addEventListener('click', (e) => { e.stopPropagation(); overlay.classList.add('open'); document.documentElement.classList.add('no-scroll'); sizeNote(); });
-    closeBtn.addEventListener('click', () => { overlay.classList.remove('open'); document.documentElement.classList.remove('no-scroll'); });
-    overlay.addEventListener('click', (e) => { if (e.target === overlay) { overlay.classList.remove('open'); document.documentElement.classList.remove('no-scroll'); } });
+    rsvpBtn.addEventListener('click', (e) => { e.stopPropagation(); overlay.classList.add('open'); lockScroll(); sizeNote(); });
+    closeBtn.addEventListener('click', (e) => { e.preventDefault(); overlay.classList.remove('open'); unlockScroll(); });
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) { overlay.classList.remove('open'); unlockScroll(); } });
 
     // match the note's line spacing to the postcard's printed ruled lines
     function sizeNote(){ const h = postcard.clientHeight; if (!h) return; const ratio = window.matchMedia('(max-width:700px)').matches ? (65.625/1024) : 0.0818; postcard.style.setProperty('--pc-line', (h * ratio) + 'px'); }
@@ -934,7 +952,7 @@
       setTimeout(() => doneMsg.classList.add('show'), 500);
       setTimeout(() => {
         overlay.classList.remove('open');
-        document.documentElement.classList.remove('no-scroll');
+        unlockScroll();
         setTimeout(() => { postcard.classList.remove('sent'); doneMsg.classList.remove('show'); postBtn.style.display = ''; }, 600);
       }, 2300);
     });
