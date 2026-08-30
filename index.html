@@ -14,7 +14,7 @@
     font-weight:300 700; font-stretch:75% 125%; font-display:swap; }
   * { margin:0; padding:0; box-sizing:border-box; }
   html { scroll-behavior:smooth; overflow-x:hidden; width:100%; }
-  html.no-scroll body { overflow:hidden; position:fixed; width:100%; left:0; right:0; }
+  html.no-scroll, html.no-scroll body { overflow:hidden; overscroll-behavior:none; }
   body { overflow-x:hidden; width:100%; font-family:'Figtree',system-ui,sans-serif; color:var(--ink);
     background:#b8e6ff; overscroll-behavior-x:none; }
 
@@ -223,7 +223,7 @@
     align-items:center; justify-content:center; gap:18px; padding:20px;
     background:rgba(28,38,30,.5); -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px);
     opacity:0; pointer-events:none; transition:opacity .4s ease; }
-  .rsvp-overlay.open { opacity:1; pointer-events:auto; }
+  .rsvp-overlay.open { opacity:1; pointer-events:auto; touch-action:auto; }
   .rsvp-dialog { display:flex; flex-direction:column; align-items:center; gap:16px; }
   .rsvp-close { position:fixed; top:18px; right:18px; width:42px; height:42px; border:none; cursor:pointer;
     border-radius:50%; background:rgba(255,255,255,.85); color:#34232c; font-size:24px; line-height:1; z-index:41; }
@@ -795,21 +795,27 @@
     reflect();
     /* ---- RSVP postcard ---- */
     let scrollLockY = 0;
+    function preventBackgroundScroll(e) {
+      if (!overlay.classList.contains('open')) return;
+      if (overlay.contains(e.target)) return;
+      e.preventDefault();
+    }
     function lockScroll() {
       scrollLockY = window.scrollY || document.documentElement.scrollTop;
       document.documentElement.classList.add('no-scroll');
-      document.body.style.top = `-${scrollLockY}px`;
+      document.addEventListener('touchmove', preventBackgroundScroll, { passive: false });
+      document.addEventListener('wheel', preventBackgroundScroll, { passive: false });
     }
     function unlockScroll() {
-      const y = scrollLockY;
-      document.body.style.top = '';
       document.documentElement.classList.remove('no-scroll');
-      const prevScrollBehavior = document.documentElement.style.scrollBehavior;
-      document.documentElement.style.scrollBehavior = 'auto';
-      window.scrollTo(0, y);
-      document.documentElement.scrollTop = y;
-      document.body.scrollTop = y;
-      document.documentElement.style.scrollBehavior = prevScrollBehavior;
+      document.removeEventListener('touchmove', preventBackgroundScroll);
+      document.removeEventListener('wheel', preventBackgroundScroll);
+      if (window.scrollY !== scrollLockY) {
+        const prevScrollBehavior = document.documentElement.style.scrollBehavior;
+        document.documentElement.style.scrollBehavior = 'auto';
+        window.scrollTo(0, scrollLockY);
+        document.documentElement.style.scrollBehavior = prevScrollBehavior;
+      }
     }
 
     const rsvpBtn = document.getElementById('rsvpBtn');
